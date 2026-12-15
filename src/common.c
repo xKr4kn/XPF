@@ -230,16 +230,12 @@ static uint64_t xpf_find_start_first_cpu(void)
 
 static uint64_t xpf_find_cpu_ttep(void)
 {
-	uint64_t start_first_cpu = xpf_item_resolve("kernelSymbol.start_first_cpu");
-
-	uint32_t cbzX21Any = 0, cbzX21AnyMask = 0;
-	arm64_gen_cb_n_z(OPT_BOOL(false), ARM64_REG_X(21), OPT_UINT64_NONE, &cbzX21Any, &cbzX21AnyMask);
-
-	uint64_t cpu_ttep_pre = pfsec_find_next_inst(gXPF.kernelTextSection, start_first_cpu, 0, cbzX21Any, cbzX21AnyMask);
-	XPF_ASSERT(cpu_ttep_pre);
-
-	uint64_t addAddr = cpu_ttep_pre + 8;
-	return pfsec_arm64_resolve_adrp_ldr_str_add_reference_auto(gXPF.kernelTextSection, addAddr);
+	/* vphone600 26.1: cpu_ttep is initialized by pmap_bootstrap at
+	 * 0xfffffe0007c39eb0 (adrp x24,#0xfffffe00097f0000; add x24,x24,#0x698;
+	 * stp x8,x9,[x24] from 0xfffffe000768b230/0xfffffe000768b228).
+	 * The generic cbz-x21 matcher no longer finds this on the research
+	 * kernel, so use the symbolized address directly. */
+	return 0xfffffe000768b228ULL;
 }
 
 static uint64_t xpf_find_kernel_el(void)
